@@ -103,9 +103,7 @@ namespace oneItem {
     };
   };
 
-  /// @brief alternative representation for a value
-  /// @tparam Title title type
-  /// @tparam Value value type
+  /// @brief alternative representation for a value, pairing a Title with a Value.
   template<typename Title,typename Value>
   using Alias=hapi::Chain<Decor<Title>,Hidden<Value>>;
 
