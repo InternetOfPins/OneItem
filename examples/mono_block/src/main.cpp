@@ -8,10 +8,25 @@
 //   5. find<Q>         — locate tagged component in ItemDef
 //   6. query<TagIs<Q>> — tag detection through ItemDef::Types
 
-#include <cassert>
-#include <sstream>
-#include <iostream>
-using namespace std;
+// avr-libc has no libstdc++, so no <cassert>/<iostream>/<sstream> -- same
+// swap HAPI's own examples/virt uses: streamFlow's Serial-backed cout, and
+// a minimal Serial-reporting assert() (avr-libc has no assert() either).
+// ConsoleOut itself is intentionally unavailable on every Arduino-framework
+// target (see oneOutput.h's own include-guard comment) so there's no
+// cout.rdbuf() to redirect through either -- CaptureOut below buffers into
+// a String instead, same idiom as OneOutput/examples/mono_block's own
+// AVR port (and OneMenu's WebSocketOut, the original precedent for it).
+#ifdef __AVR__
+  #include <streamFlow.h>
+  using namespace StreamFlow;
+  #define cout Serial
+  #define assert(cond) do { if(!(cond)) { Serial.println(F("ASSERT FAIL: " #cond)); while(1){} } } while(0)
+#else
+  #include <cassert>
+  #include <sstream>
+  #include <iostream>
+  using namespace std;
+#endif
 
 #include <hapi/hapi.h>
 #include <oneData/oneData.h>
@@ -22,16 +37,31 @@ using namespace oneData;
 using namespace oneOutput;
 using namespace oneItem;
 
-// Capture ConsoleOut into a string buffer
-template<typename F>
-static string capture(F fn) {
-  ostringstream buf;
-  streambuf* old = cout.rdbuf(buf.rdbuf());
-  OutDef<ConsoleOut> out;
-  fn(out);
-  cout.rdbuf(old);
-  return buf.str();
-}
+#ifdef __AVR__
+  // Free global, not a per-Part<O> static -- OutDef<CaptureOut>'s actual O
+  // is OutAPI<CRTP<OutDef<CaptureOut>>>, not something test code can name.
+  inline String g_captureBuf;
+  struct CaptureOut {
+    template<typename O>
+    struct Part : O, OutputDevice<decltype(Serial), Serial> {
+      static void nl()               { g_captureBuf += '\n'; }
+      static void put(char c)        { g_captureBuf += c; }
+      static void put(const char* s) { g_captureBuf += s; }
+      static void put(int n)         { g_captureBuf += String(n); }
+    };
+  };
+#else
+  // Capture ConsoleOut into a string buffer
+  template<typename F>
+  static string capture(F fn) {
+    ostringstream buf;
+    streambuf* old = cout.rdbuf(buf.rdbuf());
+    OutDef<ConsoleOut> out;
+    fn(out);
+    cout.rdbuf(old);
+    return buf.str();
+  }
+#endif
 
 // ─── Test 1: Action<fn> ──────────────────────────────────────────────────────
 
@@ -68,9 +98,18 @@ static constexpr const char* kDecorLbl  = "x:";
 
 void test_hidden() {
   // print should skip the StaticText label
-  ItemDef<Hidden<StaticText<&kHiddenLbl>>, Default<Int, 7>> item;
+  // oneItem::Hidden, qualified: oneData also has its own Hidden<II...> (both
+  // namespaces are open here), so the bare name is ambiguous.
+  ItemDef<oneItem::Hidden<StaticText<&kHiddenLbl>>, Default<Int, 7>> item;
+#ifdef __AVR__
+  g_captureBuf = "";
+  OutDef<CaptureOut> out;
+  item.print(out);
+  assert(g_captureBuf == "7");  // label is hidden, only the int prints
+#else
   string out = capture([&](auto& o) { item.print(o); });
   assert(out == "7");  // label is hidden, only the int prints
+#endif
   cout << "PASS test_hidden\n";
 }
 
