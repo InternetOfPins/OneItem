@@ -78,7 +78,7 @@ struct Sink {
 void test_hidden() {
   // Hidden wraps components so they are excluded from print() but still store data
   // EnDis uses Hidden internally — we verify the data is accessible
-  ItemDef<Int, Hidden<StaticData<7>>> item;
+  ItemDef<Int, oneItem::Hidden<StaticData<7>>> item;
   item.set(3);
   assert(item.get() == 3);      // get() reaches Int, not the hidden StaticData
   cout << "Hidden<StaticData<7>> data accessible via Int::get: ok" << endl;
