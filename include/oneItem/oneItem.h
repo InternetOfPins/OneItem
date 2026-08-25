@@ -23,7 +23,7 @@ namespace oneItem {
     using Base=oneData::DataAPI<Cfg>;
     template<typename Out>
     static constexpr Depth depth() {return 1;}
-    static constexpr bool enabled() {return true;}
+    [[nodiscard]] static constexpr bool enabled() {return true;}
     static constexpr void enable(bool=true) {}
     using Base::sync;
     template<typename Out> static constexpr void sync(Out&) {}
@@ -59,7 +59,7 @@ namespace oneItem {
     struct Part:I {
       using Base=I;
       using Base::Base;
-      static constexpr bool act() {return action();}
+      [[nodiscard]] static constexpr bool act() {return action();}
     };
   };
 
@@ -99,7 +99,7 @@ namespace oneItem {
       using Base=typename hapi::Chain<Hidden<oneData::Default<oneData::Bool,ens>>>::template Part<I>;
       using Base::Base;
       void enable(bool e=true) {Base::set(e);}
-      bool enabled() {return Base::get();}
+      [[nodiscard]] bool enabled() {return Base::get();}
     };
   };
 
