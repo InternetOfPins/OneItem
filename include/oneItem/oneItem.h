@@ -121,7 +121,7 @@ namespace oneItem {
 // was still opaque without this — oneMenu::ItemDef already has the equivalent
 // specialization (OneMenu/include/oneMenu/menu/item.h), added here for parity.
 template<typename Q,typename... OO>
-constexpr const bool hapi::template query<Q,oneItem::template ItemDef<OO...>>{(hapi::template query<Q,OO>||...)};
+constexpr const bool hapi::query<Q,oneItem::ItemDef<OO...>>{(hapi::query<Q,OO>||...)};
 
 // Same reasoning as oneMenu::ItemDef's own Traverse fix: the query<> bypass above
 // only covers the bare hapi::query<Q,ItemDef<OO...>> form; anything reaching ItemDef
