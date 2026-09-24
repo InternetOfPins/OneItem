@@ -119,7 +119,8 @@ namespace oneItem {
 // What each of these holds, for HAPI's structural walks (oneMenu::ItemDef has the equivalent entries,
 // OneMenu/include/oneMenu/menu/item.h). Without an entry a container is an opaque leaf: a hapi::query/Traverse
 // walk that reaches it through a container's ::Types-based recursion (StaticBody, JoinBody, Menu) goes blind.
-// Queries and selection (Filter/Map/Partition) look inside.
+// Queries and selection (Filter/Map/Partition) look inside. The wrappers also validate: the rules() of the components
+// inside them run as if placed directly in the ItemDef. ItemDef itself does not (it validates its own chain when instantiated).
 namespace hapi {
   template<typename... OO>
   struct Expand<oneItem::ItemDef<OO...>> : Expansion<Chain<OO...>,true,true> {};
@@ -127,11 +128,11 @@ namespace hapi {
   // Hidden/Decor/EnDis are all the same Chain<...>::Part<I>-wrapping shape as oneMenu::MenuPrinter.
   // No confirmed live trigger today.
   template<typename... II>
-  struct Expand<oneItem::Hidden<II...>> : Expansion<Chain<II...>,true,true> {};
+  struct Expand<oneItem::Hidden<II...>> : Expansion<Chain<II...>,true,true,true> {};
   template<typename... II>
-  struct Expand<oneItem::Decor<II...>>  : Expansion<Chain<II...>,true,true> {};
+  struct Expand<oneItem::Decor<II...>>  : Expansion<Chain<II...>,true,true,true> {};
   // EnDis<ens>::Part<I> wraps a single element, Hidden<oneData::Default<oneData::Bool,ens>>
   template<bool ens>
-  struct Expand<oneItem::EnDis<ens>>    : Expansion<Chain<oneItem::Hidden<oneData::Default<oneData::Bool,ens>>>,true,true> {};
+  struct Expand<oneItem::EnDis<ens>>    : Expansion<Chain<oneItem::Hidden<oneData::Default<oneData::Bool,ens>>>,true,true,true> {};
 }
 
