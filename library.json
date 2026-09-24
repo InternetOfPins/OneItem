@@ -20,7 +20,7 @@
   "license": "MIT",
   "homepage": "https://github.com/InternetOfPins/OneItem",
   "dependencies": {
-    "HAPI":">=0.4.1",
+    "HAPI":">=0.7.0",
     "OneData":">=0.1.13"
   },
   "frameworks": "*",
