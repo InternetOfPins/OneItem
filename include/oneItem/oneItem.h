@@ -116,41 +116,22 @@ namespace oneItem {
 
 };//namespace oneItem
 
-// ItemDef<OO...>'s ::Types is already a literal hapi::Chain (transparent to
-// Traverse), but a bare hapi::query<Q,ItemDef<OO...>> (not going through ::Types)
-// was still opaque without this — oneMenu::ItemDef already has the equivalent
-// specialization (OneMenu/include/oneMenu/menu/item.h), added here for parity.
-template<typename Q,typename... OO>
-constexpr const bool hapi::query<Q,oneItem::ItemDef<OO...>>{(hapi::query<Q,OO>||...)};
-
-// Same reasoning as oneMenu::ItemDef's own Traverse fix: the query<> bypass above
-// only covers the bare hapi::query<Q,ItemDef<OO...>> form; anything reaching ItemDef
-// through a container's ::Types-based Traverse recursion (StaticBody, JoinBody, Menu)
-// still needs this to not go blind.
+// What each of these holds, for HAPI's structural walks (oneMenu::ItemDef has the equivalent entries,
+// OneMenu/include/oneMenu/menu/item.h). Without an entry a container is an opaque leaf: a hapi::query/Traverse
+// walk that reaches it through a container's ::Types-based recursion (StaticBody, JoinBody, Menu) goes blind.
+// Queries and selection (Filter/Map/Partition) look inside.
 namespace hapi {
-  template<typename Op,typename... OO>
-  struct Traverse<Op, oneItem::ItemDef<OO...>> {
-    using Beta = typename Op::template ApplyPack<typename Traverse<Op, OO>::Beta...>;
-  };
-}
+  template<typename... OO>
+  struct Expand<oneItem::ItemDef<OO...>> : Expansion<Chain<OO...>,true,true> {};
 
-// Hidden<II...>/Decor<II...>/EnDis<ens> are all the same Chain<...>::Part<I>-wrapping
-// shape as oneMenu::MenuPrinter, opaque to hapi::query/Traverse without their own
-// specialization. No confirmed live trigger today.
-namespace hapi {
-  template<typename Op, typename... II>
-  struct Traverse<Op, oneItem::Hidden<II...>> {
-    using Beta = typename Op::template ApplyPack<typename Traverse<Op, II>::Beta...>;
-  };
-  template<typename Op, typename... II>
-  struct Traverse<Op, oneItem::Decor<II...>> {
-    using Beta = typename Op::template ApplyPack<typename Traverse<Op, II>::Beta...>;
-  };
+  // Hidden/Decor/EnDis are all the same Chain<...>::Part<I>-wrapping shape as oneMenu::MenuPrinter.
+  // No confirmed live trigger today.
+  template<typename... II>
+  struct Expand<oneItem::Hidden<II...>> : Expansion<Chain<II...>,true,true> {};
+  template<typename... II>
+  struct Expand<oneItem::Decor<II...>>  : Expansion<Chain<II...>,true,true> {};
   // EnDis<ens>::Part<I> wraps a single element, Hidden<oneData::Default<oneData::Bool,ens>>
-  // — not a pack, so ApplyPack takes that one Beta directly rather than expanding II....
-  template<typename Op, bool ens>
-  struct Traverse<Op, oneItem::EnDis<ens>> {
-    using Beta = typename Op::template ApplyPack<typename Traverse<Op, oneItem::Hidden<oneData::Default<oneData::Bool,ens>>>::Beta>;
-  };
+  template<bool ens>
+  struct Expand<oneItem::EnDis<ens>>    : Expansion<Chain<oneItem::Hidden<oneData::Default<oneData::Bool,ens>>>,true,true> {};
 }
 
